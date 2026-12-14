@@ -19,6 +19,7 @@
       --success: #34c759;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    button { touch-action: manipulation; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Microsoft JhengHei", sans-serif;
@@ -98,7 +99,7 @@
       margin-bottom: 6px;
       font-weight: 600;
     }
-    input, select {
+    input {
       width: 100%;
       padding: 11px 12px;
       border: 1px solid var(--border);
@@ -112,7 +113,7 @@
       cursor: pointer;
       min-height: 44px;
     }
-    input:focus, select:focus {
+    input:focus {
       border-color: var(--primary);
       background: #fff;
     }
@@ -148,15 +149,6 @@
       grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
-    .row-3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-    }
-    .row-3 select {
-      padding: 10px 6px;
-      font-size: 14px;
-    }
     .btn-primary {
       width: 100%;
       background: var(--primary);
@@ -183,7 +175,7 @@
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
-      margin-top: 10px;
+      margin-top: 12px;
     }
     .btn-export:active {
       background: var(--primary);
@@ -201,24 +193,81 @@
       cursor: pointer;
       margin-top: 10px;
     }
-    .month-bar {
+    /* 多月份選擇器樣式 */
+    .year-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 12px;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .year-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
     .month-btn {
       background: #f2f2f7;
       border: none;
       border-radius: 8px;
-      padding: 6px 12px;
-      font-size: 15px;
+      padding: 5px 10px;
+      font-size: 14px;
       font-weight: 600;
+      color: var(--text);
       cursor: pointer;
     }
-    .month-label {
-      font-size: 17px;
+    .year-label {
+      font-size: 16px;
       font-weight: 700;
+    }
+    .quick-month-actions {
+      display: flex;
+      gap: 5px;
+    }
+    .mini-btn {
+      background: #f2f2f7;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #3a3a3c;
+      cursor: pointer;
+    }
+    .mini-btn.blue {
+      background: #eef5ff;
+      color: var(--primary);
+    }
+    .month-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .m-pill {
+      background: #f2f2f7;
+      color: #3a3a3c;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      padding: 7px 0;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+    }
+    .m-pill.active {
+      background: var(--primary);
+      color: #fff;
+    }
+    .selected-months-info {
+      font-size: 12px;
+      color: var(--muted);
+      background: #f8f9fb;
+      padding: 7px 10px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      line-height: 1.4;
     }
     .stats {
       display: grid;
@@ -241,6 +290,46 @@
       font-size: 12px;
       color: var(--muted);
       margin-top: 2px;
+    }
+    /* 多選篩選群組樣式 */
+    .filter-box {
+      background: #f8f9fb;
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .filter-group-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+    }
+    .filter-group-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #636366;
+    }
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .f-pill {
+      background: #ffffff;
+      color: #3a3a3c;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 4px 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .f-pill.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      font-weight: 600;
     }
     .record-list {
       display: flex;
@@ -435,35 +524,60 @@
       </form>
     </div>
 
-    <!-- 月度回顧卡片 -->
+    <!-- 月度回顧與多選統整卡片 -->
     <div class="card">
-      <div class="month-bar">
-        <button class="month-btn" onclick="changeMonth(-1)">‹ 上月</button>
-        <div id="monthLabel" class="month-label"></div>
-        <button class="month-btn" onclick="changeMonth(1)">下月 ›</button>
+      <div class="card-title">📊 課務統整與查詢</div>
+
+      <!-- 年份切換與月份快捷鍵 -->
+      <div class="year-bar">
+        <div class="year-nav">
+          <button type="button" class="month-btn" onclick="changeViewYear(-1)">‹</button>
+          <span id="viewYearLabel" class="year-label"></span>
+          <button type="button" class="month-btn" onclick="changeViewYear(1)">›</button>
+        </div>
+        <div class="quick-month-actions">
+          <button type="button" class="mini-btn blue" onclick="selectOnlyCurrentMonth()">僅看本月</button>
+          <button type="button" class="mini-btn" onclick="selectAllMonthsOfYear()">全選本年</button>
+          <button type="button" class="mini-btn" onclick="clearSelectedMonths()">清空</button>
+        </div>
       </div>
 
+      <!-- 1~12 月複選按鈕 -->
+      <div id="monthGrid" class="month-grid"></div>
+      <div id="selectedMonthsInfo" class="selected-months-info"></div>
+
+      <!-- 統計數字 -->
       <div class="stats">
         <div class="stat-box">
           <div id="totalHours" class="stat-val">0</div>
-          <div class="stat-lbl">本月總時數（小時）</div>
+          <div class="stat-lbl">篩選總時數（小時）</div>
         </div>
         <div class="stat-box">
           <div id="totalCount" class="stat-val">0</div>
-          <div class="stat-lbl">本月總紀錄（筆）</div>
+          <div class="stat-lbl">篩選總紀錄（筆）</div>
         </div>
       </div>
 
-      <div class="row-3">
-        <select id="filterTeacher" onchange="renderRecords()">
-          <option value="">全部老師</option>
-        </select>
-        <select id="filterStudent" onchange="renderRecords()">
-          <option value="">全部學生</option>
-        </select>
-        <select id="filterSubject" onchange="renderRecords()">
-          <option value="">全部科目</option>
-        </select>
+      <!-- 老師、學生、科目 任意複選區 -->
+      <div class="filter-box">
+        <div>
+          <div class="filter-group-head">
+            <span class="filter-group-title">👨‍🏫 老師（可複選）</span>
+          </div>
+          <div id="filterTeacherPills" class="filter-pills"></div>
+        </div>
+        <div>
+          <div class="filter-group-head">
+            <span class="filter-group-title">🧑‍🎓 學生（可複選）</span>
+          </div>
+          <div id="filterStudentPills" class="filter-pills"></div>
+        </div>
+        <div>
+          <div class="filter-group-head">
+            <span class="filter-group-title">📖 科目（可複選）</span>
+          </div>
+          <div id="filterSubjectPills" class="filter-pills"></div>
+        </div>
       </div>
 
       <button type="button" class="btn-export" onclick="exportCurrentViewAsImage()">📸 將目前查詢存成圖檔</button>
@@ -510,18 +624,22 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    // ========== 自訂設定區（請在此填入你的網址與常用名單） ==========
-    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzhPY0HQ-yIOWCot7fWlt_03dtT6DRkDvqRne9PDMyTOLwEwKAj2Xw7zWHxYja7sWApKw/exec'; // 選填：可將 Apps Script 網址貼在單引號內，或留空改用右上角「⚙️ 設定」
-    const DEFAULT_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1OFkR12OXtauwNYdxRUMp0nTszQf86LcYZb8wTkmiL3A/edit?gid=0#gid=0'; // 必填，才可以串接到google試算表
-    const PRESET_TEACHERS = ['盧弈', 'Luli貓', '周長平', '詹治榮', '張昭明', '李凱智', 'Peter老師']; // 預設老師名單
-    const PRESET_SUBJECTS = ['數學', '英文', '國文', '理化', '日語', '歷史']; // 預設科目名單
-    const PRESET_STUDENTS = ['王雋霈', '呂氏兄', '呂氏弟', '詩莛', '林芷芹', '陳鴻源', '洪梓渝']; // 預設學生名單（若有固定學生也可填在這裡）
+    // ========== 自訂設定區（已為你預填好網址與常用名單） ==========
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbzhPY0HQ-yIOWCot7fWlt_03dtT6DRkDvqRne9PDMyTOLwEwKAj2Xw7zWHxYja7sWApKw/exec';
+    const DEFAULT_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1OFkR12OXtauwNYdxRUMp0nTszQf86LcYZb8wTkmiL3A/edit?gid=0#gid=0';
+    const PRESET_TEACHERS = ['盧弈', 'Luli貓', '周長平', '詹治榮', '張昭明', '李凱智', 'Peter老師'];
+    const PRESET_SUBJECTS = ['數學', '英文', '國文', '理化', '日語', '歷史'];
+    const PRESET_STUDENTS = ['王雋霈', '呂氏兄', '呂氏弟', '詩莛', '林芷芹', '陳鴻源', '洪梓渝'];
     // ===============================================================
 
     const STORAGE_KEY = 'class_log_gas_url';
     const SHEET_STORAGE_KEY = 'class_log_sheet_url';
     let allRecords = [];
-    let currentYear, currentMonth;
+    let viewYear;
+    let selectedMonths = new Set(); // 格式: 'YYYY-MM'
+    let selectedTeachers = new Set(); // 空集合代表「全部」
+    let selectedStudents = new Set(); // 空集合代表「全部」
+    let selectedSubjects = new Set(); // 空集合代表「全部」
     let lastExportDataUrl = '';
     let lastExportFilename = '';
 
@@ -531,6 +649,13 @@
 
     function getSheetUrl() {
       return DEFAULT_SHEET_URL.trim() || localStorage.getItem(SHEET_STORAGE_KEY) || '';
+    }
+
+    function getCurrentYearMonth() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      return `${y}-${m}`;
     }
 
     function setDateOffset(daysAgo) {
@@ -544,10 +669,10 @@
 
     function init() {
       const now = new Date();
-      currentYear = now.getFullYear();
-      currentMonth = now.getMonth() + 1;
+      viewYear = now.getFullYear();
+      selectedMonths.add(getCurrentYearMonth());
       setDateOffset(0);
-      updateMonthLabel();
+      renderMonthSelector();
       updateChipsAndFilters();
 
       const savedUrl = getApiUrl();
@@ -576,6 +701,76 @@
       }[m]));
     }
 
+    /* ===== 多月份選擇邏輯 ===== */
+    function changeViewYear(delta) {
+      viewYear += delta;
+      renderMonthSelector();
+    }
+
+    function toggleMonth(monthNum) {
+      const ym = `${viewYear}-${String(monthNum).padStart(2, '0')}`;
+      if (selectedMonths.has(ym)) {
+        selectedMonths.delete(ym);
+      } else {
+        selectedMonths.add(ym);
+      }
+      renderMonthSelector();
+      renderRecords();
+    }
+
+    function selectOnlyCurrentMonth() {
+      const now = new Date();
+      viewYear = now.getFullYear();
+      selectedMonths.clear();
+      selectedMonths.add(getCurrentYearMonth());
+      renderMonthSelector();
+      renderRecords();
+    }
+
+    function selectAllMonthsOfYear() {
+      for (let m = 1; m <= 12; m++) {
+        selectedMonths.add(`${viewYear}-${String(m).padStart(2, '0')}`);
+      }
+      renderMonthSelector();
+      renderRecords();
+    }
+
+    function clearSelectedMonths() {
+      selectedMonths.clear();
+      renderMonthSelector();
+      renderRecords();
+    }
+
+    function getSortedSelectedMonths() {
+      return [...selectedMonths].sort();
+    }
+
+    function formatMonthTag(ym) {
+      const [y, m] = ym.split('-');
+      return `${y}年${Number(m)}月`;
+    }
+
+    function renderMonthSelector() {
+      document.getElementById('viewYearLabel').textContent = `${viewYear} 年`;
+      const grid = document.getElementById('monthGrid');
+      let html = '';
+      for (let m = 1; m <= 12; m++) {
+        const ym = `${viewYear}-${String(m).padStart(2, '0')}`;
+        const active = selectedMonths.has(ym) ? 'active' : '';
+        html += `<button type="button" class="m-pill ${active}" onclick="toggleMonth(${m})">${m}月</button>`;
+      }
+      grid.innerHTML = html;
+
+      const infoEl = document.getElementById('selectedMonthsInfo');
+      const sorted = getSortedSelectedMonths();
+      if (sorted.length === 0) {
+        infoEl.innerHTML = '⚠️ 尚未勾選月份，請點選上方 1～12 月（可複選）';
+      } else {
+        infoEl.textContent = `已選月份（${sorted.length} 個）：${sorted.map(formatMonthTag).join('、')}`;
+      }
+    }
+
+    /* ===== 設定與同步 ===== */
     function openSettings() {
       document.getElementById('apiUrlInput').value = getApiUrl();
       document.getElementById('sheetUrlInput').value = getSheetUrl();
@@ -618,18 +813,6 @@
       loadRecords();
     }
 
-    function updateMonthLabel() {
-      document.getElementById('monthLabel').textContent = `${currentYear} 年 ${currentMonth} 月`;
-    }
-
-    function changeMonth(delta) {
-      currentMonth += delta;
-      if (currentMonth > 12) { currentMonth = 1; currentYear++; }
-      if (currentMonth < 1) { currentMonth = 12; currentYear--; }
-      updateMonthLabel();
-      renderRecords();
-    }
-
     async function loadRecords() {
       const url = getApiUrl();
       if (!url) { openSettings(); return; }
@@ -647,18 +830,24 @@
       }
     }
 
+    /* ===== 多選篩選按鈕群組 ===== */
     function updateChipsAndFilters() {
       const teachers = [...new Set([...PRESET_TEACHERS, ...allRecords.map(r => r.teacher).filter(Boolean)])];
       const students = [...new Set([...PRESET_STUDENTS, ...allRecords.map(r => r.student).filter(Boolean)])];
       const subjects = [...new Set([...PRESET_SUBJECTS, ...allRecords.map(r => r.subject).filter(Boolean)])];
 
+      // 清理已不存在的舊選項
+      [...selectedTeachers].forEach(t => { if (!teachers.includes(t)) selectedTeachers.delete(t); });
+      [...selectedStudents].forEach(s => { if (!students.includes(s)) selectedStudents.delete(s); });
+      [...selectedSubjects].forEach(sub => { if (!subjects.includes(sub)) selectedSubjects.delete(sub); });
+
       renderChips('teacherChips', 'teacherInput', teachers);
       renderChips('studentChips', 'studentInput', students);
       renderChips('subjectChips', 'subjectInput', subjects);
 
-      updateSelect('filterTeacher', '全部老師', teachers);
-      updateSelect('filterStudent', '全部學生', students);
-      updateSelect('filterSubject', '全部科目', subjects);
+      renderFilterPills('filterTeacherPills', teachers, selectedTeachers, 'teacher');
+      renderFilterPills('filterStudentPills', students, selectedStudents, 'student');
+      renderFilterPills('filterSubjectPills', subjects, selectedSubjects, 'subject');
     }
 
     function renderChips(containerId, inputId, items) {
@@ -668,27 +857,45 @@
       ).join('');
     }
 
-    function updateSelect(selectId, defaultLabel, items) {
-      const sel = document.getElementById(selectId);
-      const prev = sel.value;
-      sel.innerHTML = `<option value="">${defaultLabel}</option>` +
-        items.map(item => `<option value="${escapeHtml(item)}">${escapeHtml(item)}</option>`).join('');
-      if (items.includes(prev)) sel.value = prev;
+    function renderFilterPills(containerId, items, selectedSet, category) {
+      const el = document.getElementById(containerId);
+      const isAll = selectedSet.size === 0;
+      let html = `<button type="button" class="f-pill ${isAll ? 'active' : ''}" data-cat="${category}" data-val="" onclick="handleFilterPillClick(this)">全部</button>`;
+      html += items.map(item => {
+        const checked = selectedSet.has(item);
+        return `<button type="button" class="f-pill ${checked ? 'active' : ''}" data-cat="${category}" data-val="${escapeHtml(item)}" onclick="handleFilterPillClick(this)">${checked ? '✓ ' : ''}${escapeHtml(item)}</button>`;
+      }).join('');
+      el.innerHTML = html;
+    }
+
+    function handleFilterPillClick(btn) {
+      const cat = btn.dataset.cat;
+      const val = btn.dataset.val;
+      const targetSet = cat === 'teacher' ? selectedTeachers : (cat === 'student' ? selectedStudents : selectedSubjects);
+
+      if (!val) {
+        targetSet.clear();
+      } else {
+        if (targetSet.has(val)) {
+          targetSet.delete(val);
+        } else {
+          targetSet.add(val);
+        }
+      }
+      updateChipsAndFilters();
+      renderRecords();
     }
 
     function getFilteredRecords() {
-      const monthPrefix = `${currentYear}-${String(currentMonth).padStart(2, '0')}`;
-      const fTeacher = document.getElementById('filterTeacher').value;
-      const fStudent = document.getElementById('filterStudent').value;
-      const fSubject = document.getElementById('filterSubject').value;
-
+      if (selectedMonths.size === 0) return [];
       return allRecords
         .filter(r => {
           const d = String(r.date || '');
-          if (!d.startsWith(monthPrefix)) return false;
-          if (fTeacher && r.teacher !== fTeacher) return false;
-          if (fStudent && r.student !== fStudent) return false;
-          if (fSubject && r.subject !== fSubject) return false;
+          const ym = d.slice(0, 7);
+          if (!selectedMonths.has(ym)) return false;
+          if (selectedTeachers.size > 0 && !selectedTeachers.has(r.teacher)) return false;
+          if (selectedStudents.size > 0 && !selectedStudents.has(r.student)) return false;
+          if (selectedSubjects.size > 0 && !selectedSubjects.has(r.subject)) return false;
           return true;
         })
         .sort((a, b) => String(b.date).localeCompare(String(a.date)));
@@ -702,8 +909,12 @@
       document.getElementById('totalCount').textContent = filtered.length;
 
       const listEl = document.getElementById('recordList');
+      if (selectedMonths.size === 0) {
+        listEl.innerHTML = '<div class="empty">請先在上方勾選至少一個月份</div>';
+        return;
+      }
       if (filtered.length === 0) {
-        listEl.innerHTML = '<div class="empty">這個月份目前沒有符合條件的紀錄</div>';
+        listEl.innerHTML = '<div class="empty">所選條件下目前沒有符合的紀錄</div>';
         return;
       }
 
@@ -726,7 +937,7 @@
       }).join('');
     }
 
-    // 繪製圓角矩形輔助函式
+    /* ===== 匯出圖檔功能（自動換行排版） ===== */
     function roundRect(ctx, x, y, w, h, r) {
       ctx.beginPath();
       ctx.moveTo(x + r, y);
@@ -737,6 +948,23 @@
       ctx.closePath();
     }
 
+    function wrapCanvasLines(ctx, text, maxWidth) {
+      const chars = Array.from(String(text));
+      const lines = [];
+      let line = '';
+      for (const ch of chars) {
+        const test = line + ch;
+        if (ctx.measureText(test).width > maxWidth && line.length > 0) {
+          lines.push(line);
+          line = ch;
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
+
     function exportCurrentViewAsImage() {
       const filtered = getFilteredRecords();
       if (filtered.length === 0) {
@@ -744,9 +972,11 @@
         return;
       }
 
-      const fTeacher = document.getElementById('filterTeacher').value || '全部老師';
-      const fStudent = document.getElementById('filterStudent').value || '全部學生';
-      const fSubject = document.getElementById('filterSubject').value || '全部科目';
+      const sortedMonths = getSortedSelectedMonths();
+      const monthsText = sortedMonths.map(formatMonthTag).join('、');
+      const teacherText = selectedTeachers.size > 0 ? [...selectedTeachers].join('、') : '全部';
+      const studentText = selectedStudents.size > 0 ? [...selectedStudents].join('、') : '全部';
+      const subjectText = selectedSubjects.size > 0 ? [...selectedSubjects].join('、') : '全部';
       const totalHours = Number(filtered.reduce((sum, r) => sum + (Number(r.hours) || 0), 0).toFixed(2));
 
       const scale = 2;
@@ -754,7 +984,22 @@
       const pad = 36;
       const cardX = 24;
       const cardW = width - cardX * 2;
-      const headerH = 270;
+      const innerW = cardW - pad * 2;
+
+      const tempCanvas = document.createElement('canvas');
+      const tCtx = tempCanvas.getContext('2d');
+      const fontSans = '-apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif';
+
+      tCtx.font = `500 19px ${fontSans}`;
+      const monthLines = wrapCanvasLines(tCtx, `月份：${monthsText}`, innerW);
+      const filterLines = wrapCanvasLines(tCtx, `老師：${teacherText} ｜ 學生：${studentText} ｜ 科目：${subjectText}`, innerW);
+
+      const metaLineH = 28;
+      const metaStartY = 106;
+      const metaTotalH = (monthLines.length + filterLines.length) * metaLineH;
+      const boxY = metaStartY + metaTotalH + 10;
+      const boxH = 96;
+      const headerH = boxY + boxH + 28;
       const rowH = 92;
       const footerH = 56;
       const totalH = headerH + filtered.length * rowH + footerH;
@@ -765,8 +1010,6 @@
       const ctx = canvas.getContext('2d');
       ctx.scale(scale, scale);
 
-      const fontSans = '-apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif';
-
       // 背景底色
       ctx.fillStyle = '#f2f2f7';
       ctx.fillRect(0, 0, width, totalH);
@@ -776,21 +1019,27 @@
       roundRect(ctx, cardX, 20, cardW, totalH - 40, 20);
       ctx.fill();
 
-      // 標題與月份
+      // 標題
       ctx.fillStyle = '#1c1c1e';
       ctx.font = `700 28px ${fontSans}`;
-      ctx.fillText(`📚 課務紀錄明細（${currentYear} 年 ${currentMonth} 月）`, cardX + pad, 72);
+      ctx.fillText('📚 課務紀錄統整明細', cardX + pad, 72);
 
-      // 篩選條件
+      // 多月份與多選條件明細
       ctx.fillStyle = '#636366';
-      ctx.font = `500 20px ${fontSans}`;
-      ctx.fillText(`篩選：${fTeacher} ｜ ${fStudent} ｜ ${fSubject}`, cardX + pad, 110);
+      ctx.font = `500 19px ${fontSans}`;
+      let curY = metaStartY;
+      monthLines.forEach(line => {
+        ctx.fillText(line, cardX + pad, curY);
+        curY += metaLineH;
+      });
+      filterLines.forEach(line => {
+        ctx.fillText(line, cardX + pad, curY);
+        curY += metaLineH;
+      });
 
-      // 統計方塊（左右兩格）
+      // 統計方塊
       const boxGap = 16;
-      const boxW = (cardW - pad * 2 - boxGap) / 2;
-      const boxY = 134;
-      const boxH = 96;
+      const boxW = (innerW - boxGap) / 2;
 
       ctx.fillStyle = '#f8f9fb';
       roundRect(ctx, cardX + pad, boxY, boxW, boxH, 14);
@@ -824,17 +1073,14 @@
         const isLeave = isNaN(Number(r.hours)) || String(r.hours).trim() === '';
         const badgeText = isLeave ? String(r.hours) : `${Number(r.hours)} hr`;
 
-        // 學生與科目
         ctx.fillStyle = '#1c1c1e';
         ctx.font = `600 22px ${fontSans}`;
         ctx.fillText(`${r.student} · ${r.subject}`, cardX + pad, y + 34);
 
-        // 日期與老師
         ctx.fillStyle = '#8e8e93';
         ctx.font = `400 18px ${fontSans}`;
         ctx.fillText(`${r.date} ｜ 老師：${r.teacher}`, cardX + pad, y + 66);
 
-        // 右側時數/請假標籤
         ctx.font = `700 20px ${fontSans}`;
         const textW = ctx.measureText(badgeText).width;
         const pillW = textW + 28;
@@ -851,7 +1097,6 @@
         ctx.fillText(badgeText, pillX + pillW / 2, pillY + 27);
         ctx.textAlign = 'left';
 
-        // 底部分隔線
         if (idx < filtered.length - 1) {
           ctx.strokeStyle = '#f0f0f5';
           ctx.beginPath();
@@ -871,13 +1116,8 @@
       ctx.textAlign = 'left';
 
       lastExportDataUrl = canvas.toDataURL('image/png');
-      const tagParts = [
-        `${currentYear}-${String(currentMonth).padStart(2, '0')}`,
-        document.getElementById('filterTeacher').value,
-        document.getElementById('filterStudent').value,
-        document.getElementById('filterSubject').value
-      ].filter(Boolean);
-      lastExportFilename = `課務紀錄_${tagParts.join('_')}.png`;
+      const monthTag = sortedMonths.length <= 3 ? sortedMonths.join('_') : `${sortedMonths[0]}至${sortedMonths[sortedMonths.length - 1]}`;
+      lastExportFilename = `課務紀錄_${monthTag}.png`;
 
       document.getElementById('exportedImg').src = lastExportDataUrl;
       document.getElementById('imageModal').classList.add('open');
