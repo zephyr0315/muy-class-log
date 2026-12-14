@@ -351,6 +351,7 @@
       flex-direction: column;
       gap: 4px;
       min-width: 0;
+      flex: 1;
     }
     .rec-top {
       font-size: 15px;
@@ -359,6 +360,16 @@
     .rec-sub {
       font-size: 13px;
       color: var(--muted);
+    }
+    .rec-note {
+      font-size: 13px;
+      color: #3a3a3c;
+      background: #f2f2f7;
+      padding: 5px 8px;
+      border-radius: 7px;
+      margin-top: 2px;
+      line-height: 1.4;
+      word-break: break-word;
     }
     .rec-right {
       display: flex;
@@ -520,6 +531,11 @@
           <div id="subjectChips" class="chips"></div>
         </div>
 
+        <div class="form-group">
+          <label for="noteInput">備註（選填，可空白）</label>
+          <input type="text" id="noteInput" placeholder="若有特殊事件可在此補充說明" />
+        </div>
+
         <button type="submit" id="submitBtn" class="btn-primary">儲存到 Google 試算表</button>
       </form>
     </div>
@@ -629,7 +645,7 @@
     const DEFAULT_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1OFkR12OXtauwNYdxRUMp0nTszQf86LcYZb8wTkmiL3A/edit?gid=0#gid=0';
     const PRESET_TEACHERS = ['盧弈', 'Luli貓', '周長平', '詹治榮', '張昭明', '李凱智', 'Peter老師'];
     const PRESET_SUBJECTS = ['數學', '英文', '國文', '理化', '日語', '歷史'];
-    const PRESET_STUDENTS = ['王雋霈', '呂氏兄', '呂氏弟', '詩莛', '林芷芹', '陳鴻源', '洪梓渝'];
+    const PRESET_STUDENTS = ['王雋霈', '呂氏兄', '呂氏弟', '詩莛', '林芷芹', '陳鴻源', '洪梓渝', '林育衡'];
     // ===============================================================
 
     const STORAGE_KEY = 'class_log_gas_url';
@@ -836,7 +852,6 @@
       const students = [...new Set([...PRESET_STUDENTS, ...allRecords.map(r => r.student).filter(Boolean)])];
       const subjects = [...new Set([...PRESET_SUBJECTS, ...allRecords.map(r => r.subject).filter(Boolean)])];
 
-      // 清理已不存在的舊選項
       [...selectedTeachers].forEach(t => { if (!teachers.includes(t)) selectedTeachers.delete(t); });
       [...selectedStudents].forEach(s => { if (!students.includes(s)) selectedStudents.delete(s); });
       [...selectedSubjects].forEach(sub => { if (!subjects.includes(sub)) selectedSubjects.delete(sub); });
@@ -922,11 +937,14 @@
         const isLeave = isNaN(Number(r.hours)) || String(r.hours).trim() === '';
         const badgeClass = isLeave ? 'rec-hours leave' : 'rec-hours';
         const badgeText = isLeave ? escapeHtml(r.hours) : `${Number(r.hours)} hr`;
+        const noteText = r.note ? String(r.note).trim() : '';
+        const noteHtml = noteText ? `<div class="rec-note">📝 ${escapeHtml(noteText)}</div>` : '';
         return `
           <div class="record-item">
             <div class="rec-main">
               <div class="rec-top">${escapeHtml(r.student)} · ${escapeHtml(r.subject)}</div>
               <div class="rec-sub">${escapeHtml(r.date)} ｜ 老師：${escapeHtml(r.teacher)}</div>
+              ${noteHtml}
             </div>
             <div class="rec-right">
               <div class="${badgeClass}">${badgeText}</div>
@@ -937,7 +955,7 @@
       }).join('');
     }
 
-    /* ===== 匯出圖檔功能（自動換行排版） ===== */
+    /* ===== 匯出圖檔功能（含備註自動換行排版） ===== */
     function roundRect(ctx, x, y, w, h, r) {
       ctx.beginPath();
       ctx.moveTo(x + r, y);
@@ -994,15 +1012,24 @@
       const monthLines = wrapCanvasLines(tCtx, `月份：${monthsText}`, innerW);
       const filterLines = wrapCanvasLines(tCtx, `老師：${teacherText} ｜ 學生：${studentText} ｜ 科目：${subjectText}`, innerW);
 
+      // 預先計算每筆紀錄的高度（若有備註則自動增高）
+      tCtx.font = `400 17px ${fontSans}`;
+      const rowLayouts = filtered.map(r => {
+        const noteText = r.note ? String(r.note).trim() : '';
+        const noteLines = noteText ? wrapCanvasLines(tCtx, `📝 ${noteText}`, innerW) : [];
+        const height = noteLines.length > 0 ? (88 + noteLines.length * 24 + 12) : 92;
+        return { record: r, noteLines, height };
+      });
+      const itemsTotalH = rowLayouts.reduce((sum, item) => sum + item.height, 0);
+
       const metaLineH = 28;
       const metaStartY = 106;
       const metaTotalH = (monthLines.length + filterLines.length) * metaLineH;
       const boxY = metaStartY + metaTotalH + 10;
       const boxH = 96;
       const headerH = boxY + boxH + 28;
-      const rowH = 92;
       const footerH = 56;
-      const totalH = headerH + filtered.length * rowH + footerH;
+      const totalH = headerH + itemsTotalH + footerH;
 
       const canvas = document.createElement('canvas');
       canvas.width = width * scale;
@@ -1067,26 +1094,37 @@
       ctx.lineTo(cardX + cardW - pad, headerH - 12);
       ctx.stroke();
 
-      // 逐筆繪製紀錄
-      filtered.forEach((r, idx) => {
-        const y = headerH + idx * rowH;
+      // 逐筆繪製紀錄（含備註）
+      let rowY = headerH;
+      rowLayouts.forEach((item, idx) => {
+        const r = item.record;
         const isLeave = isNaN(Number(r.hours)) || String(r.hours).trim() === '';
         const badgeText = isLeave ? String(r.hours) : `${Number(r.hours)} hr`;
 
         ctx.fillStyle = '#1c1c1e';
         ctx.font = `600 22px ${fontSans}`;
-        ctx.fillText(`${r.student} · ${r.subject}`, cardX + pad, y + 34);
+        ctx.fillText(`${r.student} · ${r.subject}`, cardX + pad, rowY + 34);
 
         ctx.fillStyle = '#8e8e93';
         ctx.font = `400 18px ${fontSans}`;
-        ctx.fillText(`${r.date} ｜ 老師：${r.teacher}`, cardX + pad, y + 66);
+        ctx.fillText(`${r.date} ｜ 老師：${r.teacher}`, cardX + pad, rowY + 64);
 
+        // 若有備註則繪製備註文字
+        if (item.noteLines.length > 0) {
+          ctx.fillStyle = '#48484a';
+          ctx.font = `400 17px ${fontSans}`;
+          item.noteLines.forEach((nLine, nIdx) => {
+            ctx.fillText(nLine, cardX + pad, rowY + 92 + nIdx * 24);
+          });
+        }
+
+        // 右側時數/請假標籤
         ctx.font = `700 20px ${fontSans}`;
         const textW = ctx.measureText(badgeText).width;
         const pillW = textW + 28;
         const pillH = 40;
         const pillX = cardX + cardW - pad - pillW;
-        const pillY = y + 22;
+        const pillY = rowY + 22;
 
         ctx.fillStyle = isLeave ? '#fff0f0' : '#eef5ff';
         roundRect(ctx, pillX, pillY, pillW, pillH, 12);
@@ -1097,11 +1135,13 @@
         ctx.fillText(badgeText, pillX + pillW / 2, pillY + 27);
         ctx.textAlign = 'left';
 
-        if (idx < filtered.length - 1) {
+        rowY += item.height;
+
+        if (idx < rowLayouts.length - 1) {
           ctx.strokeStyle = '#f0f0f5';
           ctx.beginPath();
-          ctx.moveTo(cardX + pad, y + rowH);
-          ctx.lineTo(cardX + cardW - pad, y + rowH);
+          ctx.moveTo(cardX + pad, rowY);
+          ctx.lineTo(cardX + cardW - pad, rowY);
           ctx.stroke();
         }
       });
@@ -1143,7 +1183,8 @@
       const rec = allRecords.find(r => r.row === row);
       if (!rec) return;
 
-      const msg = `確定要刪除這筆紀錄嗎？\n\n日期：${rec.date}\n老師：${rec.teacher}\n學生：${rec.student}\n科目：${rec.subject}\n時數/狀態：${rec.hours}`;
+      const noteLine = (rec.note && String(rec.note).trim() !== '') ? `\n備註：${rec.note}` : '';
+      const msg = `確定要刪除這筆紀錄嗎？\n\n日期：${rec.date}\n老師：${rec.teacher}\n學生：${rec.student}\n科目：${rec.subject}\n時數/狀態：${rec.hours}${noteLine}`;
       if (!confirm(msg)) return;
 
       const url = getApiUrl();
@@ -1189,7 +1230,8 @@
         teacher: document.getElementById('teacherInput').value.trim(),
         student: document.getElementById('studentInput').value.trim(),
         subject: document.getElementById('subjectInput').value.trim(),
-        hours: (rawHours !== '' && !isNaN(Number(rawHours))) ? Number(rawHours) : rawHours
+        hours: (rawHours !== '' && !isNaN(Number(rawHours))) ? Number(rawHours) : rawHours,
+        note: document.getElementById('noteInput').value.trim()
       };
 
       btn.disabled = true;
@@ -1203,6 +1245,7 @@
         });
         showToast('✅ 已成功紀錄！');
         document.getElementById('hoursInput').value = '';
+        document.getElementById('noteInput').value = '';
         await loadRecords();
       } catch (err) {
         console.error(err);
