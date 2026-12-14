@@ -318,13 +318,15 @@
             </div>
           </div>
           <div class="form-group">
-            <label for="hoursInput">時數（小時）</label>
-            <input type="number" id="hoursInput" step="0.5" min="0.5" placeholder="例如 1.5" required />
+            <label for="hoursInput">時數 / 狀態</label>
+            <input type="text" inputmode="decimal" id="hoursInput" placeholder="例如 1.5 或點選請假" required />
             <div class="chips">
               <button type="button" class="chip" onclick="setVal('hoursInput', 1)">1 hr</button>
               <button type="button" class="chip" onclick="setVal('hoursInput', 1.5)">1.5 hr</button>
               <button type="button" class="chip" onclick="setVal('hoursInput', 2)">2 hr</button>
               <button type="button" class="chip" onclick="setVal('hoursInput', 3)">3 hr</button>
+              <button type="button" class="chip" style="background:#fff0f0; color:#d93025;" onclick="setVal('hoursInput', '學生請假')">學生請假</button>
+              <button type="button" class="chip" style="background:#fff0f0; color:#d93025;" onclick="setVal('hoursInput', '老師請假')">老師請假</button>
             </div>
           </div>
         </div>
@@ -563,15 +565,20 @@
         return;
       }
 
-      listEl.innerHTML = filtered.map(r => `
-        <div class="record-item">
-          <div class="rec-main">
-            <div class="rec-top">${escapeHtml(r.student)} · ${escapeHtml(r.subject)}</div>
-            <div class="rec-sub">${escapeHtml(r.date)} ｜ 老師：${escapeHtml(r.teacher)}</div>
+      listEl.innerHTML = filtered.map(r => {
+        const isLeave = isNaN(Number(r.hours)) || r.hours === '';
+        const badgeStyle = isLeave ? 'background:#fff0f0; color:#d93025;' : '';
+        const badgeText = isLeave ? escapeHtml(r.hours) : `${Number(r.hours)} hr`;
+        return `
+          <div class="record-item">
+            <div class="rec-main">
+              <div class="rec-top">${escapeHtml(r.student)} · ${escapeHtml(r.subject)}</div>
+              <div class="rec-sub">${escapeHtml(r.date)} ｜ 老師：${escapeHtml(r.teacher)}</div>
+            </div>
+            <div class="rec-hours" style="${badgeStyle}">${badgeText}</div>
           </div>
-          <div class="rec-hours">${Number(r.hours)} hr</div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     document.getElementById('recordForm').addEventListener('submit', async (e) => {
@@ -583,12 +590,13 @@
       }
 
       const btn = document.getElementById('submitBtn');
+      const rawHours = document.getElementById('hoursInput').value.trim();
       const payload = {
         date: document.getElementById('dateInput').value,
         teacher: document.getElementById('teacherInput').value.trim(),
         student: document.getElementById('studentInput').value.trim(),
         subject: document.getElementById('subjectInput').value.trim(),
-        hours: Number(document.getElementById('hoursInput').value)
+        hours: isNaN(Number(rawHours)) ? rawHours : Number(rawHours)
       };
 
       btn.disabled = true;
