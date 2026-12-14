@@ -12,12 +12,9 @@
       --bg: #f2f2f7;
       --card: #ffffff;
       --primary: #007aff;
-      --primary-dark: #005ecb;
       --text: #1c1c1e;
       --muted: #8e8e93;
       --border: #e5e5ea;
-      --danger: #ff3b30;
-      --success: #34c759;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -108,6 +105,10 @@
       background: #fafafa;
       color: var(--text);
       outline: none;
+    }
+    input[type="date"] {
+      cursor: pointer;
+      min-height: 44px;
     }
     input:focus, select:focus {
       border-color: var(--primary);
@@ -236,7 +237,6 @@
       padding: 24px 0;
       font-size: 14px;
     }
-    /* 設定視窗 */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -309,37 +309,41 @@
       <form id="recordForm">
         <div class="row-2">
           <div class="form-group">
-            <label for="dateInput">日期</label>
-            <input type="date" id="dateInput" required />
+            <label for="dateInput">日期（點擊選月曆）</label>
+            <input type="date" id="dateInput" required onclick="try{this.showPicker()}catch(e){}" />
+            <div class="chips">
+              <button type="button" class="chip" onclick="setDateOffset(0)">今天</button>
+              <button type="button" class="chip" onclick="setDateOffset(1)">昨天</button>
+              <button type="button" class="chip" onclick="setDateOffset(2)">前天</button>
+            </div>
           </div>
           <div class="form-group">
             <label for="hoursInput">時數（小時）</label>
             <input type="number" id="hoursInput" step="0.5" min="0.5" placeholder="例如 1.5" required />
+            <div class="chips">
+              <button type="button" class="chip" onclick="setVal('hoursInput', 1)">1 hr</button>
+              <button type="button" class="chip" onclick="setVal('hoursInput', 1.5)">1.5 hr</button>
+              <button type="button" class="chip" onclick="setVal('hoursInput', 2)">2 hr</button>
+              <button type="button" class="chip" onclick="setVal('hoursInput', 3)">3 hr</button>
+            </div>
           </div>
-        </div>
-        <div class="chips" style="margin-top:-6px; margin-bottom:12px;">
-          <button type="button" class="chip" onclick="setVal('hoursInput', 1)">1 hr</button>
-          <button type="button" class="chip" onclick="setVal('hoursInput', 1.5)">1.5 hr</button>
-          <button type="button" class="chip" onclick="setVal('hoursInput', 2)">2 hr</button>
-          <button type="button" class="chip" onclick="setVal('hoursInput', 2.5)">2.5 hr</button>
-          <button type="button" class="chip" onclick="setVal('hoursInput', 3)">3 hr</button>
         </div>
 
         <div class="form-group">
           <label for="teacherInput">老師</label>
-          <input type="text" id="teacherInput" placeholder="輸入或點選老師名字" required />
+          <input type="text" id="teacherInput" placeholder="輸入或點選下方老師名字" required />
           <div id="teacherChips" class="chips"></div>
         </div>
 
         <div class="form-group">
           <label for="studentInput">學生</label>
-          <input type="text" id="studentInput" placeholder="輸入或點選學生名字" required />
+          <input type="text" id="studentInput" placeholder="輸入或點選下方學生名字" required />
           <div id="studentChips" class="chips"></div>
         </div>
 
         <div class="form-group">
           <label for="subjectInput">科目</label>
-          <input type="text" id="subjectInput" placeholder="例如：數學、英文、鋼琴" required />
+          <input type="text" id="subjectInput" placeholder="輸入或點選下方科目" required />
           <div id="subjectChips" class="chips"></div>
         </div>
 
@@ -397,26 +401,39 @@
   <div id="toast" class="toast"></div>
 
   <script>
+    // ========== 自訂設定區（可隨時在 GitHub 修改） ==========
+    const DEFAULT_API_URL = ''; // 選填：可將 Apps Script 網址貼在單引號內，或留空改用右上角「⚙️ 設定」
+    const PRESET_TEACHERS = ['盧弈', 'Luli貓', '周長平', '詹治榮', '張昭明', '李凱智', 'Peter老師']; // 預設老師名單
+    const PRESET_SUBJECTS = ['數學', '英文', '國文', '理化', '日語', '歷史']; // 預設科目名單
+    const PRESET_STUDENTS = ['王雋霈', '呂氏兄', '呂氏弟', '詩莛', '林芷芹', '陳鴻源']; // 預設學生名單（若有固定學生也可填在這裡）
+    // ========================================================
+
     const STORAGE_KEY = 'class_log_gas_url';
     let allRecords = [];
     let currentYear, currentMonth;
 
-    function getTodayStr() {
+    function getApiUrl() {
+      return DEFAULT_API_URL.trim() || localStorage.getItem(STORAGE_KEY) || '';
+    }
+
+    function setDateOffset(daysAgo) {
       const d = new Date();
+      d.setDate(d.getDate() - daysAgo);
       const y = d.getFullYear();
       const m = String(d.getMonth() + 1).padStart(2, '0');
       const day = String(d.getDate()).padStart(2, '0');
-      return `${y}-${m}-${day}`;
+      document.getElementById('dateInput').value = `${y}-${m}-${day}`;
     }
 
     function init() {
       const now = new Date();
       currentYear = now.getFullYear();
       currentMonth = now.getMonth() + 1;
-      document.getElementById('dateInput').value = getTodayStr();
+      setDateOffset(0);
       updateMonthLabel();
+      updateChipsAndFilters();
 
-      const savedUrl = localStorage.getItem(STORAGE_KEY);
+      const savedUrl = getApiUrl();
       if (!savedUrl) {
         document.getElementById('setupBanner').style.display = 'block';
         document.getElementById('recordList').innerHTML = '<div class="empty">請先點選右上角「⚙️ 設定」貼上試算表網址</div>';
@@ -443,7 +460,7 @@
     }
 
     function openSettings() {
-      document.getElementById('apiUrlInput').value = localStorage.getItem(STORAGE_KEY) || '';
+      document.getElementById('apiUrlInput').value = getApiUrl();
       document.getElementById('settingsModal').classList.add('open');
     }
 
@@ -477,7 +494,7 @@
     }
 
     async function loadRecords() {
-      const url = localStorage.getItem(STORAGE_KEY);
+      const url = getApiUrl();
       if (!url) { openSettings(); return; }
 
       document.getElementById('recordList').innerHTML = '<div class="empty">同步資料中...</div>';
@@ -494,9 +511,9 @@
     }
 
     function updateChipsAndFilters() {
-      const teachers = [...new Set(allRecords.map(r => r.teacher).filter(Boolean))];
-      const students = [...new Set(allRecords.map(r => r.student).filter(Boolean))];
-      const subjects = [...new Set(allRecords.map(r => r.subject).filter(Boolean))];
+      const teachers = [...new Set([...PRESET_TEACHERS, ...allRecords.map(r => r.teacher).filter(Boolean)])];
+      const students = [...new Set([...PRESET_STUDENTS, ...allRecords.map(r => r.student).filter(Boolean)])];
+      const subjects = [...new Set([...PRESET_SUBJECTS, ...allRecords.map(r => r.subject).filter(Boolean)])];
 
       renderChips('teacherChips', 'teacherInput', teachers);
       renderChips('studentChips', 'studentInput', students);
@@ -508,7 +525,7 @@
 
     function renderChips(containerId, inputId, items) {
       const el = document.getElementById(containerId);
-      el.innerHTML = items.slice(0, 10).map(item =>
+      el.innerHTML = items.map(item =>
         `<button type="button" class="chip" onclick="setVal('${inputId}', '${escapeHtml(item)}')">${escapeHtml(item)}</button>`
       ).join('');
     }
@@ -559,7 +576,7 @@
 
     document.getElementById('recordForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const url = localStorage.getItem(STORAGE_KEY);
+      const url = getApiUrl();
       if (!url) {
         openSettings();
         return;
